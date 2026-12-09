@@ -9,7 +9,7 @@ from click.testing import CliRunner
 
 from st_cli import auth, constants
 from st_cli.cli import cli
-from st_cli.commands import aso_rankings_cmd as rankings
+from st_cli.commands import app_rankings_cmd as rankings
 from st_cli.st_client import create_st_client
 
 
@@ -107,7 +107,7 @@ def test_daily_ranks_and_change(monkeypatch) -> None:
         [
             "--site",
             "cn",
-            "aso-rankings",
+            "app-rankings",
             "--start",
             "2026-12-01",
             "--end",

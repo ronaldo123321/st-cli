@@ -113,7 +113,7 @@ def _rank(
     return 1 + sum(r[dimension] == label and r["downloads"] > value for r in peers), "ranked"
 
 
-@click.command("aso-rankings")
+@click.command("app-rankings")
 @click.option(
     "--app-id", "app_ids", multiple=True, required=True, help="可重复传入 iOS App Store ID。"
 )
@@ -127,7 +127,7 @@ def _rank(
     show_default=True,
     help="每日用于计算排名的市场榜首段行数。",
 )
-def aso_rankings(
+def app_rankings(
     app_ids: tuple[str, ...], country: str, start: datetime, end: datetime, limit: int
 ) -> None:
     """输出逐日 iOS 估算下载排名，含 App IQ、商店分类及相对首日的变化（JSON）。"""

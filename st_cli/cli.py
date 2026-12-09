@@ -8,7 +8,7 @@ from st_cli import __version__
 from st_cli.constants import SITE, SITE_DOMAINS
 from st_cli.commands import (
     aso_keywords_cmd,
-    aso_rankings_cmd,
+    app_rankings_cmd,
     auth_cmd,
     batch_cmd,
     fetch_cmd,
@@ -48,4 +48,4 @@ cli.add_command(snapshot_cmd.snapshot)
 cli.add_command(snapshot_report_cmd.snapshot_report)
 cli.add_command(landscape_cmd.landscape)
 cli.add_command(landscape_report_cmd.landscape_report)
-cli.add_command(aso_rankings_cmd.aso_rankings)
+cli.add_command(app_rankings_cmd.app_rankings)
