@@ -6,7 +6,7 @@
 
 - **登录方式**：从本机浏览器提取 Cookie（不需要手动复制 token）
 - **数据来源**：调用 Sensor Tower 网页端使用的 `/api/*` 接口（httpx）
-- **凭据位置**：`~/.config/st-cli/credential.json`
+- 国际站沿用 `~/.config/st-cli/credential.json`，中国站单独保存到 `~/.config/st-cli/credential-cn.json`。
 
 ## 依赖
 
@@ -37,6 +37,26 @@ st login --json
 ```bash
 st logout
 ```
+
+### 中国站及逐日下载排名
+
+先在浏览器登录 [Sensor Tower 中国站](https://app.sensortower-china.com)。`--site` 放在子命令之前。也可设置 `ST_SITE=cn`，命令行参数优先，默认站点为 `global`。`login`、`status`、`logout` 均作用于选定站点。分析国家通过 `--country` 单独指定。
+
+```bash
+st --site cn login --json
+st --site cn status --json
+st --site cn aso-keywords export --app-id 123456789 --country US \
+  --start 2026-12-01 --end 2026-12-07 --out keywords.csv
+st --site cn aso-rankings --app-id 123456789 --app-id 987654321 \
+  --country US --start 2026-12-06 --end 2026-12-07 > rankings.json
+```
+
+将示例 ID 换成目标应用的 App Store ID。关键词导出保留供应商原始编码和分隔符。排名命令输出 JSON，每个应用、国家、日期各有两行，分别对应 `app_iq` 和 `category`。
+
+- 每天以 iPhone 和 iPad 合计的 Sensor Tower 估算下载量计算。组内下载量严格更高的应用数加一即为名次，同量并列。该指标由 CLI 计算，与 App Store 免费、付费、畅销榜及 Apple 真实下载量口径不同。
+- 分类来自查询当下供应商返回的 App IQ Category 和 Store Category。历史日期的下载量按该次查询得到的分类计算。保留 `classification_observed_at` 以便区分采集批次。供应商历史分类的生效日期未经验证。
+- 同一国家和日期共用市场榜，分批顺序读取，默认每日最多 30,000 行，可用 `--limit` 调整。覆盖到目标下载量即停止。覆盖不足、估算量为零或缺失、缺少标签或目标无数据时，`rank` 为空，`status` 给出原因。接口错误退出非零，整次调用不输出部分结果。
+- `change_from_start` 为首日名次减当日名次，正数表示上升。缺少首日或当日名次、两日分类不同，变化值留空。
 
 ### 已登录但 `st login` 仍报 403 / `api_ok: false`
 

@@ -474,8 +474,8 @@ def download_aso_keywords_csv(
         "order_by": [{"Rank (for App)": "asc"}, {"Traffic Score": "desc"}],
     }
     r = client.post("/api/v2/apps/facets.csv", json=body, headers=headers)
-    if r.status_code >= 400:
-        raise RuntimeError(f"HTTP {r.status_code}: {r.text[:500]}")
+    if r.status_code != 200 or "text/html" in r.headers.get("content-type", ""):
+        raise RuntimeError(f"Could not export keyword CSV (HTTP {r.status_code})")
     return r.content
 
 

@@ -10,7 +10,7 @@ from typing import Any
 import click
 
 from st_cli.auth import get_credential
-from st_cli.constants import CREDENTIAL_FILE
+from st_cli.constants import credential_file
 from st_cli.output import error_payload, print_payload, success_payload
 from st_cli.st_api import (
     download_aso_keywords_csv,
@@ -32,7 +32,7 @@ def _require_credential(as_json: bool, as_yaml: bool):
             error_payload(
                 "not_authenticated",
                 "No Sensor Tower session. Run: st login",
-                {"credential_file": str(CREDENTIAL_FILE)},
+                {"credential_file": str(credential_file())},
             ),
             as_json=as_json,
             as_yaml=as_yaml,

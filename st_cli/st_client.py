@@ -8,7 +8,7 @@ import time
 
 import httpx
 
-from st_cli.constants import DEFAULT_HEADERS, ST_ORIGIN
+from st_cli.constants import DEFAULT_HEADERS, site_origin
 
 
 _REQUEST_DELAY_MEAN_S = 1.0
@@ -39,11 +39,19 @@ def _sleep_before_request() -> None:
 
 def create_st_client(cookies: Mapping[str, str]) -> httpx.Client:
     """Return a sync httpx client scoped to Sensor Tower origin."""
+    origin = site_origin()
+
+    def before_request(request: httpx.Request) -> None:
+        """拒绝将会话发送到所选站点以外的地址。"""
+        if request.url.copy_with(path="/", query=None, fragment=None) != httpx.URL(origin + "/"):
+            raise ValueError("Refusing a request outside the selected Sensor Tower site")
+        _sleep_before_request()
+
     return httpx.Client(
-        base_url=ST_ORIGIN,
+        base_url=origin,
         cookies=dict(cookies),
-        headers=dict(DEFAULT_HEADERS),
+        headers={**DEFAULT_HEADERS, "Origin": origin, "Referer": origin + "/"},
         timeout=httpx.Timeout(60.0),
         follow_redirects=True,
-        event_hooks={"request": [lambda _req: _sleep_before_request()]},
+        event_hooks={"request": [before_request]},
     )

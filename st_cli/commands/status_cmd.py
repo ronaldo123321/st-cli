@@ -6,7 +6,7 @@ import click
 import httpx
 
 from st_cli.auth import get_credential
-from st_cli.constants import CREDENTIAL_FILE
+from st_cli.constants import credential_file
 from st_cli.output import error_payload, print_payload, success_payload
 from st_cli.st_api import get_csrf_token_for_top_apps_page, probe_session
 from st_cli.st_client import create_st_client
@@ -25,7 +25,7 @@ def status(as_json: bool, as_yaml: bool) -> None:
             error_payload(
                 "not_authenticated",
                 "No Sensor Tower session. Run: st login",
-                {"credential_file": str(CREDENTIAL_FILE)},
+                {"credential_file": str(credential_file())},
             ),
             as_json=as_json,
             as_yaml=as_yaml,
@@ -45,7 +45,7 @@ def status(as_json: bool, as_yaml: bool) -> None:
         )
         raise SystemExit(1) from None
 
-    info["credential_file"] = str(CREDENTIAL_FILE)
+    info["credential_file"] = str(credential_file())
     info["credential_source"] = cred.source
     if info.get("api_ok"):
         print_payload(success_payload(info), as_json=as_json, as_yaml=as_yaml)

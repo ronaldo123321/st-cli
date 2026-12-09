@@ -5,7 +5,7 @@ import logging
 import click
 
 from st_cli.auth import Credential, clear_credential, extract_browser_credential, save_credential
-from st_cli.constants import CREDENTIAL_FILE
+from st_cli.constants import credential_file, site_origin
 from st_cli.output import error_payload, print_payload, success_payload
 from st_cli.st_client import create_st_client
 from st_cli.st_api import get_csrf_token_for_top_apps_page, probe_session
@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 def login(as_json: bool, as_yaml: bool, cookies_file: str | None) -> None:
     """Save Sensor Tower cookies from this machine's browser (Chrome/Firefox/Edge/Brave).
 
-    Log in to https://app.sensortower.com in your browser first, then run this command.
+    Log in to the selected Sensor Tower site in your browser first, then run this command.
     """
     if cookies_file:
         import json
@@ -57,8 +57,8 @@ def login(as_json: bool, as_yaml: bool, cookies_file: str | None) -> None:
             print_payload(
                 error_payload(
                     "login_failed",
-                    "Could not read cookies for .sensortower.com from any browser.",
-                    {"hint": "Open app.sensortower.com in Chrome (or Firefox/Edge), log in, then retry."},
+                    f"Could not read cookies for {site_origin()} from any browser.",
+                    {"hint": f"Open {site_origin()} in Chrome (or Firefox/Edge), log in, then retry."},
                 ),
                 as_json=as_json,
                 as_yaml=as_yaml,
@@ -73,7 +73,7 @@ def login(as_json: bool, as_yaml: bool, cookies_file: str | None) -> None:
             error_payload(
                 "not_authenticated",
                 "Cookies were saved but Sensor Tower API did not accept them.",
-                {**info, "credential_file": str(CREDENTIAL_FILE)},
+                {**info, "credential_file": str(credential_file())},
             ),
             as_json=as_json,
             as_yaml=as_yaml,
@@ -84,7 +84,7 @@ def login(as_json: bool, as_yaml: bool, cookies_file: str | None) -> None:
         success_payload(
             {
                 "logged_in": True,
-                "credential_file": str(CREDENTIAL_FILE),
+                "credential_file": str(credential_file()),
                 "source": cred.source,
                 "probe": info,
             }
@@ -98,6 +98,6 @@ def login(as_json: bool, as_yaml: bool, cookies_file: str | None) -> None:
 @click.option("--json", "as_json", is_flag=True)
 @click.option("--yaml", "as_yaml", is_flag=True)
 def logout(as_json: bool, as_yaml: bool) -> None:
-    """Remove saved cookies (~/.config/st-cli/credential.json)."""
+    """删除所选站点的本地凭证。"""
     clear_credential()
     print_payload(success_payload({"logged_out": True}), as_json=as_json, as_yaml=as_yaml)

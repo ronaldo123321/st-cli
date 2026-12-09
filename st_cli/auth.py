@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -15,10 +16,8 @@ from browser_cookie3 import BrowserCookieError
 
 from st_cli.constants import (
     ASPNET_SESSION_COOKIES,
-    CONFIG_DIR,
-    COOKIE_DOMAIN,
-    COOKIE_DOMAIN_APP_HOST,
-    CREDENTIAL_FILE,
+    credential_file,
+    site_domain,
     ST_CHROME_KEY_FILE,
     ST_CHROME_COOKIES_DB,
 )
@@ -69,18 +68,22 @@ class Credential:
 
 
 def save_credential(credential: Credential) -> None:
-    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    """仅在所选站点的本地私有文件中保存会话。"""
+    path = credential_file()
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     if credential.saved_at is None:
         credential.saved_at = time.time()
-    CREDENTIAL_FILE.write_text(json.dumps(credential.to_dict(), indent=2, ensure_ascii=False))
-    CREDENTIAL_FILE.chmod(0o600)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as out:
+        os.fchmod(out.fileno(), 0o600)
+        json.dump(credential.to_dict(), out, indent=2, ensure_ascii=False)
 
 
 def load_credential() -> Credential | None:
-    if not CREDENTIAL_FILE.exists():
+    if not credential_file().exists():
         return None
     try:
-        data = json.loads(CREDENTIAL_FILE.read_text())
+        data = json.loads(credential_file().read_text())
         cred = Credential.from_dict(data)
         if not cred.is_valid:
             return None
@@ -98,8 +101,8 @@ def load_credential() -> Credential | None:
 
 
 def clear_credential() -> None:
-    if CREDENTIAL_FILE.exists():
-        CREDENTIAL_FILE.unlink()
+    if credential_file().exists():
+        credential_file().unlink()
 
 
 def _cookies_have_session(cookies: dict[str, str]) -> bool:
@@ -173,10 +176,12 @@ import browser_cookie3, json
 ASPNET_KEYS = {aspnet_keys!r}
 SENSOR_KEY = "sensor_tower_session"
 cookies = {{}}
-domains = ["{COOKIE_DOMAIN}", "{COOKIE_DOMAIN_APP_HOST}"]
+domains = [".{site_domain()}", "app.{site_domain()}"]
+allowed = {{d.lstrip(".") for d in domains}}
 def add_jar(jar):
     for c in jar:
-        cookies[c.name] = c.value
+        if c.domain.lstrip(".") in allowed and not c.is_expired():
+            cookies[c.name] = c.value
 
 chrome_cookie_files = {chrome_cookie_files!r}
 
@@ -197,7 +202,8 @@ try:
                     domain_name=domain_name,
                 )
             for c in jar:
-                temp[c.name] = c.value
+                if c.domain.lstrip(".") in allowed and not c.is_expired():
+                    temp[c.name] = c.value
         if temp.get(SENSOR_KEY):
             # Prefer cookie set that has at least one non-empty ASP.NET session cookie.
             if any(temp.get(k) for k in ASPNET_KEYS):
@@ -238,14 +244,15 @@ if cookies:
                 cred = Credential(cookies=cookies, source="browser:subprocess")
                 save_credential(cred)
                 return cred
-    except OSError as e:
+    except (OSError, subprocess.TimeoutExpired) as e:
         logger.debug("Subprocess extraction failed: %s", e)
     return None
 
 
 def _extract_direct() -> Credential | None:
     """Fallback: in-process extraction (may fail if browser holds DB lock)."""
-    domains = [COOKIE_DOMAIN, COOKIE_DOMAIN_APP_HOST]
+    domains = [f".{site_domain()}", f"app.{site_domain()}"]
+    allowed = {d.lstrip(".") for d in domains}
     chrome_key_file = ST_CHROME_KEY_FILE or _guess_chrome_local_state()
     chrome_cookie_files = _guess_chrome_cookie_db_files()
     best: dict[str, str] = {}
@@ -266,7 +273,8 @@ def _extract_direct() -> Credential | None:
                             domain_name=domain_name,
                         )
                     for c in jar:
-                        cookies[c.name] = c.value
+                        if c.domain.lstrip(".") in allowed and not c.is_expired():
+                            cookies[c.name] = c.value
                 if cookies.get("sensor_tower_session"):
                     if any(cookies.get(k) for k in ASPNET_SESSION_COOKIES):
                         cred = Credential(cookies=cookies, source="browser:chrome:cookie_file")
@@ -289,7 +297,8 @@ def _extract_direct() -> Credential | None:
                 else:
                     jar = fn(domain_name=domain_name)
                 for c in jar:
-                    cookies[c.name] = c.value
+                    if c.domain.lstrip(".") in allowed and not c.is_expired():
+                        cookies[c.name] = c.value
         except (OSError, BrowserCookieError):
             continue
         if _cookies_have_session(cookies):

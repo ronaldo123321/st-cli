@@ -5,7 +5,7 @@ import logging
 import click
 
 from st_cli.auth import get_credential
-from st_cli.constants import CREDENTIAL_FILE
+from st_cli.constants import credential_file
 from st_cli.output import error_payload, print_payload, success_payload
 from st_cli.pipeline import (
     PipelineDisambiguation,
@@ -51,7 +51,7 @@ def fetch(
             error_payload(
                 "not_authenticated",
                 "No Sensor Tower session. Run: st login",
-                {"credential_file": str(CREDENTIAL_FILE)},
+                {"credential_file": str(credential_file())},
             ),
             as_json=as_json,
             as_yaml=as_yaml,
