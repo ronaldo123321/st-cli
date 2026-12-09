@@ -123,6 +123,7 @@ st fetch "QuickBooks" --json
 | `st version "<URL / iOS 数字 id / 包名 / 应用名>"` | 拉取 ST **Update Timeline**（`/api/ios|android/app_update/get_app_update_history`），默认仅近 180 天 |
 | `st batch -f queries.txt` | 对文件中每行执行与 `fetch` 相同的流水线（每行取自动完成第一条） |
 | `st aso-keywords ...` | 自动化 Store Marketing → ASO Keywords：添加关键词、下载 CSV |
+| `st aso-rankings`（0.3.0 起） | 按国家和日期输出 iOS 应用在 App IQ 与商店分类（Categories）中的估算下载排名，格式为 JSON。[中国站用法与排名口径](#中国站及逐日下载排名) |
 | `st snapshot ...` | 按 **任意起止日期** 拉取单 app 或竞品列表的区间快照，支持 raw / landscape / both 三种输出 |
 | `st snapshot-report ...` | 把 `st snapshot --json` 产出的 JSON 渲染成 Markdown 摘要，不再重复请求 ST |
 | `st landscape ...` | 抓取竞品格局数据（JSON/YAML），可选 `--out` 直接渲染 Markdown 报告 |
